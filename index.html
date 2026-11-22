@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>フェリチタ アプリ管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 見た目は推しレーダーの管理画面にそろえる */
+:root{
+  color-scheme: light;
+  --bg:#FFFFFF; --soft:#F6F6F7; --surface:#FFFFFF;
+  --ink:#17171A; --inkSub:#6B6B73; --inkMuted:#9A9AA2; --onInk:#FFFFFF;
+  --line:#ECECEF; --lineStrong:#DCDCE1;
+  --accent:#3E5C76; --accentSoft:#EEF2F6;
+  --ios:#3E5C76; --android:#3F7A5E; --money:#A9812B; --ads:#7A5C99;
+  --success:#3F7A5E; --successSoft:#EAF3EE;
+  --warning:#A9812B; --warningSoft:#F6F1E4;
+  --danger:#B23B32; --dangerSoft:#FBEFEE;
+  --shadow:0 1px 2px rgba(23,23,26,.05);
+  --sans:"Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Meiryo", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#131418; --soft:#1B1D22; --surface:#191B20;
+    --ink:#E9E9EE; --inkSub:#A3A4AC; --inkMuted:#7C7E87; --onInk:#131418;
+    --line:#282B32; --lineStrong:#373B44;
+    --accent:#8FB2CE; --accentSoft:#1E2833;
+    --ios:#8FB2CE; --android:#7BB394; --money:#D3AC62; --ads:#B39AD0;
+    --success:#7BB394; --successSoft:#17251E;
+    --warning:#D3AC62; --warningSoft:#26200F;
+    --danger:#E0857C; --dangerSoft:#2A1917;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{background:var(--bg)}
+body{font-family:var(--sans);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:none}
+input{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.topbar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:10px}
+.bar{max-width:1100px;margin:0 auto;padding-inline:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:-.3px;font-size:15px}
+.brand span{color:var(--inkMuted);font-weight:500;margin-left:8px;font-size:12px}
+.spacer{margin-left:auto}
+.who{font-size:12px;color:var(--inkSub)}
+.tabs{max-width:1100px;margin:6px auto 0;padding-inline:16px;display:flex;gap:2px;overflow-x:auto}
+.tabs button{padding:9px 12px;font-size:13px;font-weight:500;color:var(--inkSub);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 64px}
+h2{font-size:15px;font-weight:700;letter-spacing:-.2px;margin:22px 0 10px}
+h2:first-child{margin-top:0}
+h2 .sub{font-weight:400;font-size:12px;color:var(--inkMuted);margin-left:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--lineStrong);background:var(--surface);font-size:12.5px;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--onInk)}
+.btn.sm{height:28px;padding:0 9px;font-size:11.5px;border-radius:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;font-weight:700}
+.input{height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--lineStrong);background:var(--surface);width:100%}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.pill.ok{background:var(--successSoft);color:var(--success)}
+.pill.ng{background:var(--dangerSoft);color:var(--danger)}
+.pill.wait{background:var(--warningSoft);color:var(--warning)}
+.muted{color:var(--inkMuted);font-size:12px}
+.empty{padding:28px 16px;text-align:center;color:var(--inkMuted);font-size:13px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:50;background:var(--ink);color:var(--onInk);padding:10px 16px;border-radius:10px;font-size:13px;max-width:calc(100% - 32px)}
+.login{max-width:380px;margin:12vh auto 0;padding-inline:16px}
+.login .card{padding:22px;display:flex;flex-direction:column;gap:14px}
+.login h1{font-size:19px;letter-spacing:-.4px}
+.err{background:var(--dangerSoft);color:var(--danger);padding:9px 12px;border-radius:8px;font-size:12.5px}
+.info{background:var(--accentSoft);color:var(--accent);padding:9px 12px;border-radius:8px;font-size:12.5px}
+.linkbtn{color:var(--accent);font-size:12.5px;text-decoration:underline;align-self:flex-start}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.kpi .k{font-size:11.5px;color:var(--inkSub);font-weight:500}
+.kpi .v{font-size:24px;font-weight:700;letter-spacing:-.8px;margin-top:2px;line-height:1.15;overflow-wrap:anywhere}
+.kpi .v small{font-size:13px;font-weight:500;margin-left:2px}
+.kpi .d{font-size:11.5px;color:var(--inkMuted);margin-top:2px}
+.kpi.alert .v{color:var(--danger)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
+.chartbox{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.chartbox h3{font-size:12.5px;font-weight:700;margin-bottom:2px}
+.chartbox .read{font-size:11.5px;color:var(--inkMuted);min-height:18px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--inkSub);margin-top:4px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+.breaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px}
+.break{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.break h3{font-size:12.5px;font-weight:700;margin-bottom:10px}
+.hbar{display:grid;grid-template-columns:92px 1fr 52px;align-items:center;gap:8px;margin-bottom:6px}
+.hbar .bl{font-size:11.5px;color:var(--inkSub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .bt{height:8px;background:var(--soft);border-radius:999px;overflow:hidden}
+.hbar .bf{height:100%;background:var(--accent);border-radius:999px}
+.hbar .bn{font-size:11.5px;text-align:right;font-variant-numeric:tabular-nums}
+.hours{display:flex;align-items:flex-end;gap:2px;height:72px;margin-top:4px}
+.hours .hb{flex:1;background:var(--accentSoft);border-radius:2px 2px 0 0;min-height:2px}
+.hours .hb.on{background:var(--accent)}
+.hourx{display:flex;justify-content:space-between;font-size:10px;color:var(--inkMuted);margin-top:4px}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:14px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;font-size:11px;color:var(--inkSub);font-weight:700;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--soft)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--soft)}
+.review{padding:12px 14px}
+.review + .review{border-top:1px solid var(--line)}
+.review .stars{color:var(--money);letter-spacing:1px;font-size:12px}
+.review .meta{font-size:11px;color:var(--inkMuted)}
+.review .t{font-weight:700;font-size:13px}
+.review .b{font-size:12.5px;color:var(--inkSub);white-space:pre-wrap}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--lineStrong);font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:none}
+.links a:hover{background:var(--soft)}
+</style>
+</head>
+<body>
+
+<div class="login" id="login">
+  <div class="card">
+    <h1>アプリ管理</h1>
+    <p class="muted" id="loginLead">管理者のメールアドレスでログインしてください。</p>
+    <div class="field"><label for="email">メールアドレス</label><input class="input" id="email" type="email" autocomplete="username"></div>
+    <div class="field"><label for="password">パスワード</label><input class="input" id="password" type="password" autocomplete="current-password"></div>
+    <div class="err" id="loginErr" hidden></div>
+    <div class="info" id="loginInfo" hidden></div>
+    <button class="btn primary" id="loginBtn" style="height:40px;justify-content:center">ログイン</button>
+    <button class="linkbtn" id="modeBtn">はじめての方：パスワードを決めてアカウントを作る</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <div class="topbar">
+    <div class="bar">
+      <div class="brand">フェリチタ <span>アプリ管理</span></div>
+      <div class="spacer"></div>
+      <div class="who" id="who"></div>
+      <button class="btn sm" id="reloadBtn">再読み込み</button>
+      <button class="btn sm" id="logoutBtn">ログアウト</button>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+  <main id="main"></main>
+</div>
+
+<script>
+/* =====================================================================
+   推しとも日和・あそぷら・ぺあぷら・まちあわ・Zipit・推しレーダーの管理画面
+   Supabase の REST / Auth を直接呼ぶだけの1枚もの。数字はすべてサーバーの admin_* 関数が返す
+   （管理者として登録したメールアドレスでログインしたときだけ返る）。
+   ===================================================================== */
+const SUPABASE_URL = 'https://exsgqczdfxzgcivfkate.supabase.co';
+const ANON_KEY = 'sb_publishable_mK0wqRDb_XpeT4Jj8eN8BA_hpUKACBl';
+const STORE_KEY = 'felicita-apps-admin-session';
+
+const APPS = [
+  { id: 'overview', name: '全体' },
+  { id: 'oshitecho', name: '推しとも日和' },
+  { id: 'asopura', name: 'あそぷら' },
+  { id: 'pairpla', name: 'ぺあぷら' },
+  { id: 'machiawase', name: 'まちあわ' },
+  { id: 'zipit', name: 'Zipit' },
+  { id: 'oshiradar', name: '推しレーダー' },
+];
+const appName = id => (APPS.find(a => a.id === id) || {}).name || id;
+
+let session = null;
+let signupMode = false;
+
+/* ---------- ログイン ---------- */
+function loadSession(){ try { session = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { session = null; } }
+function saveSession(s){ session = s; try { s ? localStorage.setItem(STORE_KEY, JSON.stringify(s)) : localStorage.removeItem(STORE_KEY); } catch {} }
+async function authFetch(path, body){
+  const r = await fetch(SUPABASE_URL + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: ANON_KEY }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(jpError(j));
+  return j;
+}
+const keep = (j, email) => saveSession({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in - 60) * 1000, email: j.user?.email || email });
+async function signIn(email, password){ keep(await authFetch('/auth/v1/token?grant_type=password', { email, password }), email); }
+async function refreshIfNeeded(){
+  if (!session) throw new Error('NO_SESSION');
+  if (Date.now() < session.expires_at) return;
+  keep(await authFetch('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token }), session.email);
+}
+async function rpc(fn, args){
+  await refreshIfNeeded();
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: ANON_KEY, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify(args || {}) });
+  const text = await r.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!r.ok) throw new Error(jpError(data));
+  return data;
+}
+function jpError(d){
+  const m = (d && (d.message || d.error_description || d.msg || d.error)) || String(d || '');
+  if (/not admin/.test(m)) return 'このアカウントには管理者の権限がありません';
+  if (/Invalid login credentials/.test(m)) return 'メールアドレスかパスワードが違います';
+  if (/Email not confirmed/.test(m)) return 'メールアドレスの確認がまだです。届いたメールのリンクを押してください';
+  if (/already registered/.test(m)) return 'このメールアドレスはもう登録されています。ログインしてください';
+  if (/Password should be/.test(m)) return 'パスワードは8文字以上にしてください';
+  return m || '不明なエラー';
+}
+
+/* ---------- 表示の部品 ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const n = v => Number(v ?? 0).toLocaleString('ja-JP');
+const yen = v => '¥' + Math.round(Number(v ?? 0)).toLocaleString('ja-JP');
+const fmtDay = iso => { const d = new Date(iso + (iso.length === 10 ? 'T00:00:00' : '')); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const fmtTime = iso => { if (!iso) return '—'; const d = new Date(iso); const p = x => String(x).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+function toast(msg){ document.querySelectorAll('.toast').forEach(t => t.remove()); const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+
+const kpi = (k, v, d, alert) => `<div class="kpi${alert ? ' alert' : ''}"><div class="k">${esc(k)}</div><div class="v num">${v}</div><div class="d">${esc(d || '')}</div></div>`;
+
+/**
+ * 日別の折れ線。series は [{ key, label, color }]（2本まで重ねる）。fmt は数の見せ方
+ */
+function lineChart(title, rows, series, fmt = n, note = ''){
+  const id = 'c' + Math.random().toString(36).slice(2);
+  const W = 520, H = 140, L = 40, R = 10, T = 12, B = 22;
+  rows = rows || [];
+  if (!rows.length) return `<div class="chartbox"><h3>${esc(title)}</h3><div class="empty">まだデータがありません</div></div>`;
+  const vals = series.map(s => rows.map(r => Number(r[s.key] || 0)));
+  const max = Math.max(1, ...vals.flat());
+  const stepX = (W - L - R) / Math.max(1, rows.length - 1);
+  const x = i => L + i * stepX, y = v => T + (H - T - B) * (1 - v / max);
+  const lines = vals.map((pts, si) => `<path d="${pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${series[si].color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
+  const ticks = [0, max].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="var(--inkMuted)">${esc(fmt(v))}</text>`).join('');
+  const xl = [0, Math.floor(rows.length / 2), rows.length - 1].map(i => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'}" font-size="10" fill="var(--inkMuted)">${fmtDay(rows[i].d)}</text>`).join('');
+  const total = series.map((s, si) => (series.length > 1 ? s.label + ' ' : '') + fmt(vals[si].reduce((a, b) => a + b, 0))).join(' / ');
+  const legend = series.length > 1 ? `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>` : '';
+  setTimeout(() => {
+    const box = document.getElementById(id); if (!box) return;
+    const svg = box.querySelector('svg'), read = box.querySelector('.read'), base = read.textContent;
+    const at = e => {
+      const b = svg.getBoundingClientRect();
+      const px = ((e.clientX ?? e.touches?.[0]?.clientX) - b.left) / b.width * W;
+      const i = Math.max(0, Math.min(rows.length - 1, Math.round((px - L) / stepX)));
+      read.textContent = `${fmtDay(rows[i].d)} · ` + series.map((s, si) => (series.length > 1 ? s.label + ' ' : '') + fmt(vals[si][i])).join(' / ');
+    };
+    svg.addEventListener('mousemove', at); svg.addEventListener('touchmove', at, { passive: true });
+    svg.addEventListener('mouseleave', () => read.textContent = base);
+  });
+  return `<div class="chartbox" id="${id}"><h3>${esc(title)}</h3><div class="read">直近${rows.length}日 · 合計 ${esc(total)}${note ? ' · ' + esc(note) : ''}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${ticks}${lines}${xl}</svg>${legend}</div>`;
+}
+function breakBlock(title, rows){
+  rows = rows || [];
+  const max = Math.max(1, ...rows.map(r => Number(r.n)));
+  const body = rows.length ? rows.slice(0, 12).map(r => `<div class="hbar"><div class="bl" title="${esc(r.k)}">${esc(r.k ?? '不明')}</div><div class="bt"><div class="bf" style="width:${Math.round(r.n / max * 100)}%"></div></div><div class="bn">${n(r.n)}</div></div>`).join('') : '<div class="muted">まだデータがありません</div>';
+  return `<div class="break"><h3>${esc(title)}</h3>${body}</div>`;
+}
+function hourBlock(title, rows){
+  rows = rows || [];
+  const max = Math.max(1, ...rows.map(r => r.n));
+  return `<div class="break"><h3>${esc(title)}</h3><div class="hours">${rows.map(r => `<div class="hb${r.n === max && r.n > 0 ? ' on' : ''}" style="height:${Math.round(r.n / max * 100)}%" title="${r.k}時 · ${n(r.n)}"></div>`).join('')}</div>
+    <div class="hourx"><span>0時</span><span>6時</span><span>12時</span><span>18時</span><span>23時</span></div></div>`;
+}
+const table = (cols, rows, rightFrom = 1) => `<div class="tablewrap"><table><thead><tr>${cols.map((c, i) => `<th class="${i >= rightFrom ? 'r' : ''}">${esc(c)}</th>`).join('')}</tr></thead>
+  <tbody>${rows.length ? rows.map(r => `<tr>${r.map((v, i) => `<td class="${i >= rightFrom && typeof v === 'number' ? 'r' : ''}">${typeof v === 'number' ? n(v) : esc(v)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${cols.length}" class="muted">まだありません</td></tr>`}</tbody></table></div>`;
+
+/* ---------- 全体 ---------- */
+const SYNC_NAME = { apple: 'App Store', 'apple-sales': 'App Store の売上レポート', google: 'Google Play', admob: 'AdMob' };
+async function showOverview(){
+  const o = await rpc('admin_overview');
+  const apps = o.apps || [];
+  const sum = k => apps.reduce((a, x) => a + Number(x[k] || 0), 0);
+  $('main').innerHTML = `
+    <h2>全アプリ <span class="sub">ストアの数字は前日分まで（毎日お昼に取り込み）</span></h2>
+    <div class="kpis">
+      ${kpi('ダウンロード（累計）', n(sum('downloads')), '直近30日 ' + n(sum('downloads_30d')))}
+      ${kpi('課金の手取り（30日）', yen(sum('proceeds_30d')), 'Apple・Google の合計')}
+      ${kpi('広告の収入（30日）', yen(sum('ads_30d')), 'AdMob の見込み額')}
+      ${kpi('収入の合計（30日）', yen(sum('proceeds_30d') + sum('ads_30d')), '課金＋広告')}
+    </div>
+    <div class="tablewrap"><table><thead><tr><th>アプリ</th><th class="r">ダウンロード累計</th><th class="r">30日</th><th class="r">課金（30日）</th><th class="r">広告（30日）</th><th class="r">評価</th></tr></thead><tbody>
+      ${apps.map(a => `<tr class="click" data-go="${a.app}"><td><b>${esc(appName(a.app))}</b></td><td class="r">${n(a.downloads)}</td><td class="r">${n(a.downloads_30d)}</td><td class="r">${yen(a.proceeds_30d)}</td><td class="r">${yen(a.ads_30d)}</td><td class="r">${a.rating ? '★' + a.rating : '—'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <h2>取り込みの状態 <span class="sub">最後に取り込んだ結果</span></h2>
+    <div class="tablewrap"><table><thead><tr><th>取り込み先</th><th>結果</th><th>日時</th><th>内容</th></tr></thead><tbody>
+      ${(o.sync || []).length ? o.sync.map(s => `<tr><td>${esc(SYNC_NAME[s.source] || s.source)}</td><td><span class="pill ${s.ok ? 'ok' : /未設定/.test(s.message) ? 'wait' : 'ng'}">${s.ok ? '成功' : /未設定/.test(s.message) ? '準備中' : '失敗'}</span></td><td>${fmtTime(s.at)}</td><td class="muted">${esc(s.message)}</td></tr>`).join('') : '<tr><td colspan="4" class="muted">まだ取り込んでいません</td></tr>'}
+    </tbody></table></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn" id="syncBtn">今すぐ取り込む</button><span class="muted">ストアの数字を、直近7日分取り込み直します（1〜2分かかります）</span>
+    </div>
+    <h2>外部サービス</h2>
+    <div class="links">
+      <a href="https://play.google.com/console" target="_blank" rel="noopener">Google Play Console</a>
+      <a href="https://appstoreconnect.apple.com" target="_blank" rel="noopener">App Store Connect</a>
+      <a href="https://apps.admob.com" target="_blank" rel="noopener">AdMob</a>
+      <a href="https://app.revenuecat.com" target="_blank" rel="noopener">RevenueCat</a>
+      <a href="https://supabase.com/dashboard/project/exsgqczdfxzgcivfkate" target="_blank" rel="noopener">Supabase</a>
+      <a href="https://shuto20.github.io/oshi-radar-legal/admin/" target="_blank" rel="noopener">推しレーダーの管理画面</a>
+    </div>`;
+  document.querySelectorAll('[data-go]').forEach(tr => tr.onclick = () => go(tr.dataset.go));
+  $('syncBtn').onclick = async () => {
+    const b = $('syncBtn'); b.disabled = true; b.textContent = '取り込み中…';
+    try {
+      await refreshIfNeeded();
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/admin-sync`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: ANON_KEY, Authorization: 'Bearer ' + session.access_token }, body: '{"days":7}' });
+      if (!r.ok) throw new Error('取り込めませんでした（' + r.status + '）');
+      toast('取り込みました'); showOverview();
+    } catch (e) { toast(e.message); b.disabled = false; b.textContent = '今すぐ取り込む'; }
+  };
+}
+
+/* ---------- アプリごと ---------- */
+const STORE = { ios: 'App Store', android: 'Google Play' };
+function moneyPart(m){
+  const t = m.totals || {};
+  const st = s => (m.status || []).find(x => x.store === s) || {};
+  const ios = st('ios'), and = st('android');
+  const ver = x => x.live_version ? `公開中 ${x.live_version}${x.review_state ? ' · ' + x.review_state : ''}` : (x.review_state || '—');
+  const rows = m.daily || [];
+  const reviews = m.reviews || [];
+  return `
+    <h2>ストアと収入 <span class="sub">前日分まで</span></h2>
+    <div class="kpis">
+      ${kpi('ダウンロード（累計）', n(Number(t.downloads_ios) + Number(t.downloads_android)), `iPhone ${n(t.downloads_ios)} · Android ${n(t.downloads_android)}`)}
+      ${kpi('ダウンロード（30日）', n(t.downloads_30d), '')}
+      ${kpi('課金の手取り（30日）', yen(t.proceeds_30d), '累計 ' + yen(t.proceeds_total))}
+      ${kpi('広告の収入（30日）', yen(t.ads_30d), '累計 ' + yen(t.ads_total) + ' · 表示 ' + n(t.impressions_30d) + '回')}
+      ${kpi('App Store', ios.rating ? '★' + ios.rating + `<small>（${n(ios.rating_count)}件）</small>` : '—', ver(ios))}
+      ${kpi('Google Play', and.rating ? '★' + and.rating + `<small>（${n(and.rating_count)}件）</small>` : '—', ver(and))}
+    </div>
+    <div class="charts">
+      ${lineChart('日別のダウンロード', rows, [{ key: 'ios', label: 'iPhone', color: css('--ios') }, { key: 'android', label: 'Android', color: css('--android') }])}
+      ${lineChart('日別の収入', rows, [{ key: 'proceeds', label: '課金', color: css('--money') }, { key: 'ads', label: '広告', color: css('--ads') }], yen)}
+    </div>
+    <h2>ストアの口コミ <span class="sub">新しい順 · Google Play は直近1週間に書かれた物から</span></h2>
+    <div class="card">${reviews.length ? reviews.map(r => `<div class="review">
+        <div class="stars">${'★'.repeat(r.rating || 0)}${'☆'.repeat(5 - (r.rating || 0))} <span class="meta">${esc(STORE[r.store] || r.store)} · ${fmtTime(r.created_at)}${r.author ? ' · ' + esc(r.author) : ''}${r.version ? ' · ' + esc(r.version) : ''}</span></div>
+        ${r.title ? `<div class="t">${esc(r.title)}</div>` : ''}<div class="b">${esc(r.body || '')}</div></div>`).join('') : '<div class="empty">まだ口コミがありません</div>'}</div>`;
+}
+function insidePart(s){
+  if (!s.kpis) return '';
+  const accent = css('--accent');
+  return `
+    <h2>アプリの中</h2>
+    <div class="kpis">${s.kpis.map(k => kpi(k.k, n(k.v) , k.d, k.alert)).join('')}</div>
+    <div class="charts">${(s.charts || []).map(c => lineChart(c.label, c.rows, [{ key: 'n', label: c.label, color: accent }], n, c.note)).join('')}</div>
+    <div class="breaks">${(s.breaks || []).map(b => breakBlock(b.title, b.rows)).join('')}${s.hours ? hourBlock(s.hoursLabel || '時間帯', s.hours) : ''}</div>
+    ${(s.tables || []).map(t => `<h2>${esc(t.title)}</h2>` + table(t.cols, t.rows)).join('')}`;
+}
+async function showApp(id){
+  const s = await rpc('admin_app', { p_app: id });
+  $('main').innerHTML = moneyPart(s.money || {}) + (id === 'oshiradar'
+    ? `<h2>アプリの中</h2><div class="links"><a href="https://shuto20.github.io/oshi-radar-legal/admin/" target="_blank" rel="noopener">推しレーダーの管理画面を開く</a></div><p class="muted" style="margin-top:8px">投稿・ユーザー・通報は、推しレーダー専用の管理画面で見られます。</p>`
+    : insidePart(s));
+}
+
+/* ---------- 切り替え ---------- */
+let current = 'overview';
+async function go(id){
+  current = id;
+  try { history.replaceState(null, '', '#' + id); } catch {}
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+  $('main').innerHTML = '<div class="empty">読み込み中…</div>';
+  try { await (id === 'overview' ? showOverview() : showApp(id)); }
+  catch (e) {
+    if (e.message === 'NO_SESSION') return showLogin();
+    $('main').innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
+}
+function showLogin(){ $('app').hidden = true; $('login').hidden = false; }
+async function enter(){
+  $('login').hidden = true; $('app').hidden = false;
+  $('who').textContent = session.email || '';
+  $('tabs').innerHTML = APPS.map(a => `<button role="tab" data-tab="${a.id}">${esc(a.name)}</button>`).join('');
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => go(b.dataset.tab));
+  const start = location.hash.slice(1);
+  go(APPS.some(a => a.id === start) ? start : 'overview');
+}
+
+$('modeBtn').onclick = () => {
+  signupMode = !signupMode;
+  $('loginBtn').textContent = signupMode ? 'アカウントを作る' : 'ログイン';
+  $('modeBtn').textContent = signupMode ? 'アカウントがある方：ログイン' : 'はじめての方：パスワードを決めてアカウントを作る';
+  $('loginLead').textContent = signupMode ? '管理者のメールアドレスと、新しいパスワード（8文字以上）を入れてください。確認のメールが届きます。' : '管理者のメールアドレスでログインしてください。';
+  $('loginErr').hidden = true; $('loginInfo').hidden = true;
+};
+$('loginBtn').onclick = async () => {
+  const email = $('email').value.trim(), password = $('password').value;
+  $('loginErr').hidden = true; $('loginInfo').hidden = true;
+  if (!email || !password) { $('loginErr').textContent = 'メールアドレスとパスワードを入れてください'; $('loginErr').hidden = false; return; }
+  $('loginBtn').disabled = true;
+  try {
+    if (signupMode) {
+      const j = await authFetch('/auth/v1/signup', { email, password });
+      if (j.access_token) { keep(j, email); return enter(); }
+      $('loginInfo').textContent = '確認のメールを送りました。メールのリンクを押してから、ログインしてください。'; $('loginInfo').hidden = false;
+      $('modeBtn').click(); $('loginInfo').hidden = false;
+      return;
+    }
+    await signIn(email, password);
+    if (!(await rpc('admin_am_i'))) { saveSession(null); throw new Error('このアカウントには管理者の権限がありません'); }
+    enter();
+  } catch (e) { $('loginErr').textContent = e.message; $('loginErr').hidden = false; }
+  finally { $('loginBtn').disabled = false; }
+};
+$('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+$('reloadBtn').onclick = () => go(current);
+$('logoutBtn').onclick = () => { saveSession(null); showLogin(); };
+
+loadSession();
+if (session) enter(); else showLogin();
+</script>
+</body>
+</html>
