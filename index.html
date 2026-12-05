@@ -87,6 +87,12 @@ h2 .sub{font-weight:400;font-size:12px;color:var(--inkMuted);margin-left:8px}
 .kpi .v small{font-size:13px;font-weight:500;margin-left:2px}
 .kpi .d{font-size:11.5px;color:var(--inkMuted);margin-top:2px}
 .kpi.alert .v{color:var(--danger)}
+.kpi.more{cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.kpi.more:hover{background:var(--soft)}
+.kpi.more[aria-expanded="true"]{border-color:var(--ink)}
+.kpi.more .k::after{content:" ›";color:var(--inkMuted)}
+.tabletools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 8px}
+.tabletools .input{height:32px;max-width:260px;font-size:12.5px}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
 .chartbox{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
 .chartbox h3{font-size:12.5px;font-weight:700;margin-bottom:2px}
@@ -223,7 +229,39 @@ const fmtTime = iso => { if (!iso) return '—'; const d = new Date(iso); const 
 function toast(msg){ document.querySelectorAll('.toast').forEach(t => t.remove()); const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }
 const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 
-const kpi = (k, v, d, alert) => `<div class="kpi${alert ? ' alert' : ''}"><div class="k">${esc(k)}</div><div class="v num">${v}</div><div class="d">${esc(d || '')}</div></div>`;
+const kpi = (k, v, d, alert, more) => more != null
+  ? `<button class="kpi more${alert ? ' alert' : ''}" data-more="${more}" aria-expanded="false"><div class="k">${esc(k)}</div><div class="v num">${v}</div><div class="d">${esc(d || '')}</div></button>`
+  : `<div class="kpi${alert ? ' alert' : ''}"><div class="k">${esc(k)}</div><div class="v num">${v}</div><div class="d">${esc(d || '')}</div></div>`;
+
+/**
+ * 行の多い表：上の limit 件だけ出し、名前で探す欄と「すべて見る」を付ける（推しの名前など、どんどん増える表のため）
+ */
+const LIMIT = 15;
+function bigTable(t){
+  const id = 't' + Math.random().toString(36).slice(2);
+  const rows = t.rows || [];
+  if (rows.length <= LIMIT) return `<h2>${esc(t.title)}</h2>` + table(t.cols, rows);
+  setTimeout(() => {
+    const box = document.getElementById(id); if (!box) return;
+    const q = box.querySelector('input'), btn = box.querySelector('button'), body = box.querySelector('.tb'), info = box.querySelector('.muted');
+    let all = false;
+    const draw = () => {
+      const w = q.value.trim().normalize('NFKC').toLowerCase().replace(/s+/g, '');
+      const hit = w ? rows.filter(r => String(r[0]).normalize('NFKC').toLowerCase().replace(/s+/g, '').includes(w)) : rows;
+      const show = all || w ? hit : hit.slice(0, LIMIT);
+      body.innerHTML = table(t.cols, show);
+      info.textContent = w ? `${n(hit.length)}件が当てはまります` : all ? `全${n(rows.length)}件` : `上位${LIMIT}件 / 全${n(rows.length)}件`;
+      btn.hidden = !!w;
+      btn.textContent = all ? `上位${LIMIT}件にもどす` : `すべて見る（${n(rows.length)}件）`;
+    };
+    q.oninput = draw;
+    btn.onclick = () => { all = !all; draw(); if (!all) box.scrollIntoView({ block: 'nearest' }); };
+    draw();
+  });
+  return `<div id="${id}"><h2>${esc(t.title)} <span class="sub">${n(rows.length)}件</span></h2>
+    <div class="tabletools"><input class="input" type="search" placeholder="${esc(t.cols[0])}で探す"><button class="btn sm"></button><span class="muted"></span></div>
+    <div class="tb"></div></div>`;
+}
 
 /**
  * 日別の折れ線。series は [{ key, label, color }]（2本まで重ねる）。fmt は数の見せ方
@@ -350,16 +388,28 @@ function insidePart(s){
   const accent = css('--accent');
   return `
     <h2>アプリの中</h2>
-    <div class="kpis">${s.kpis.map(k => kpi(k.k, n(k.v) , k.d, k.alert)).join('')}</div>
+    <div class="kpis">${s.kpis.map((k, i) => kpi(k.k, n(k.v), k.d, k.alert, k.detail ? i : null)).join('')}</div>
+    <div id="kdetail"></div>
     <div class="charts">${(s.charts || []).map(c => lineChart(c.label, c.rows, [{ key: 'n', label: c.label, color: accent }], n, c.note)).join('')}</div>
     <div class="breaks">${(s.breaks || []).map(b => breakBlock(b.title, b.rows)).join('')}${s.hours ? hourBlock(s.hoursLabel || '時間帯', s.hours) : ''}</div>
-    ${(s.tables || []).map(t => `<h2>${esc(t.title)}</h2>` + table(t.cols, t.rows)).join('')}`;
+    ${(s.tables || []).map(bigTable).join('')}`;
+}
+/** 数字の箱を押すと、その中身（ユーザーごとの数など）を箱の下に出す。もう一度押すと閉じる */
+function bindDetails(s){
+  document.querySelectorAll('[data-more]').forEach(b => b.onclick = () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    document.querySelectorAll('[data-more]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+    if (open) { $('kdetail').innerHTML = ''; return; }
+    b.setAttribute('aria-expanded', 'true');
+    $('kdetail').innerHTML = bigTable(s.kpis[Number(b.dataset.more)].detail);
+  });
 }
 async function showApp(id){
   const s = await rpc('admin_app', { p_app: id });
   $('main').innerHTML = moneyPart(s.money || {}) + (id === 'oshiradar'
     ? `<h2>アプリの中</h2><div class="links"><a href="https://shuto20.github.io/oshi-radar-legal/admin/" target="_blank" rel="noopener">推しレーダーの管理画面を開く</a></div><p class="muted" style="margin-top:8px">投稿・ユーザー・通報は、推しレーダー専用の管理画面で見られます。</p>`
     : insidePart(s));
+  if (s.kpis) bindDetails(s);
 }
 
 /* ---------- 切り替え ---------- */
